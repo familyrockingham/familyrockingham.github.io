@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Family Planner — signing in…</title>
+<style>
+  body { font-family: Inter, system-ui, sans-serif; background: #0b1422; color: #e5e9f0; margin: 0; padding: 3rem 1.25rem; line-height: 1.6; text-align: center; }
+  a { color: #7cb4f8; }
+</style>
+</head>
+<body>
+<p id="msg">Signing in to Family Planner…</p>
+<script>
+// Google sends the browser here after sign-in (it needs a real https address). This page only passes
+// the browser straight back to the family's own Family Planner address it started from, which then
+// finishes the sign-in itself. Nothing is stored or sent anywhere else.
+(function () {
+  var msg = document.getElementById('msg');
+  var q = new URLSearchParams(location.search);
+  var state = q.get('state') || '';
+  var origin = null;
+  try { origin = JSON.parse(atob(state.replace(/-/g, '+').replace(/_/g, '/'))).o; } catch (e) { /* bad state */ }
+  var ok = false;
+  try {
+    var u = new URL(origin);
+    var h = u.hostname;
+    // Only ever hand back to an address on the home network or the family's Tailscale network
+    ok = (u.protocol === 'http:' || u.protocol === 'https:') && (
+      h === 'localhost' || h === 'raspberrypi' || /\.ts\.net$/.test(h) || /^raspberrypi(\.|$)/.test(h) ||
+      /^192\.168\.\d+\.\d+$/.test(h) || /^10\.\d+\.\d+\.\d+$/.test(h) || /^100\.\d+\.\d+\.\d+$/.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h));
+  } catch (e) { ok = false; }
+  if (!ok) { msg.textContent = 'This sign-in link isn’t valid. Start again from Family Planner.'; return; }
+  location.replace(origin.replace(/\/$/, '') + '/api/events/auth/google/callback' + location.search);
+})();
+</script>
+</body>
+</html>
